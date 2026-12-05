@@ -434,23 +434,32 @@
         </div>
         <button onclick="downloadBundledHtml()" class="w-full min-h-[42px] bg-stone-900 hover:bg-stone-800 text-amber-200 font-bold rounded-xl text-xs transition">
           💾 예시 이미지가 내장된 index.html 다운로드
-<div class="border-t border-amber-900/15 pt-4 space-y-2.5">
-        <h4 class="text-xs sm:text-sm font-bold text-stone-900">🛠️ 투자 횟수 수동 수정</h4>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-          <input type="date" id="adminEditDate" class="bg-[#efe4cb] border border-amber-800/25 rounded-xl px-3 py-2 text-xs" />
-          <input type="text" id="adminEditNick" placeholder="인게임 닉네임" class="bg-[#efe4cb] border border-amber-800/25 rounded-xl px-3 py-2 text-xs" />
-          <input type="number" id="adminEditCount" min="0" max="100" placeholder="횟수 (0~100)" class="bg-[#efe4cb] border border-amber-800/25 rounded-xl px-3 py-2 text-xs" />
+<div onclick="event.stopPropagation()" class="bg-stone-900 border border-amber-700/50 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs sm:text-sm font-black text-amber-300">🛠️ 투자 횟수 수동 수정</h4>
+          <span class="text-[11px] font-bold text-amber-200">운영진 전용</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div>
+            <label for="adminEditDate" class="block text-[11px] font-bold text-amber-200 mb-1">정산 날짜</label>
+            <input type="date" id="adminEditDate" onclick="event.stopPropagation()" class="w-full min-h-[40px] bg-white text-stone-900 border-2 border-amber-500/70 focus:border-amber-400 rounded-xl px-3 py-2 text-xs font-bold outline-none" />
+          </div>
+          <div>
+            <label for="adminEditNick" class="block text-[11px] font-bold text-amber-200 mb-1">인게임 닉네임</label>
+            <input type="text" id="adminEditNick" onclick="event.stopPropagation()" placeholder="예: 묘묘토대왕" class="w-full min-h-[40px] bg-white text-stone-900 border-2 border-amber-500/70 focus:border-amber-400 rounded-xl px-3 py-2 text-xs font-bold outline-none" />
+          </div>
+          <div>
+            <label for="adminEditCount" class="block text-[11px] font-bold text-amber-200 mb-1">투자 횟수 (0~100)</label>
+            <input type="number" id="adminEditCount" onclick="event.stopPropagation()" min="0" max="100" placeholder="0~100" class="w-full min-h-[40px] bg-white text-stone-900 border-2 border-amber-500/70 focus:border-amber-400 rounded-xl px-3 py-2 text-xs font-bold outline-none" />
+          </div>
         </div>
         <button
-          onclick="adminUpdateInvestCount(document.getElementById('adminEditDate').value, document.getElementById('adminEditNick').value.trim(), document.getElementById('adminEditCount').value)"
-          class="w-full min-h-[40px] bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs transition">
-          투자 횟수 수정 저장
+          type="button"
+          onclick="event.stopPropagation(); adminUpdateInvestCount(document.getElementById('adminEditDate').value, document.getElementById('adminEditNick').value.trim(), document.getElementById('adminEditCount').value)"
+          class="w-full min-h-[42px] bg-emerald-700 hover:bg-emerald-600 text-amber-100 font-extrabold rounded-xl text-xs sm:text-sm shadow transition">
+          💾 투자 횟수 수정 저장
         </button>
       </div>
-        </button>
-      </div>
-    </div>
-  </div>
 
   <canvas id="analysisCanvas" class="hidden" width="480" height="229"></canvas>
 
@@ -1691,7 +1700,8 @@ async function viewProof(dateStr, member) {
       document.getElementById('approvedUsersList').innerHTML = approved.length
         ? approved.map(u => `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-700/30 font-bold">${u.nickname}</span>`).join('')
         : `<span class="text-stone-500">승인된 인원이 없습니다.</span>`;
-
+const dateInput = document.getElementById('adminEditDate');
+  if (dateInput && !dateInput.value) dateInput.value = getGameDateKST();
       document.getElementById('adminModal').classList.remove('hidden');
     }
 

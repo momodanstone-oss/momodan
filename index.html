@@ -1285,24 +1285,7 @@
     }
 
     async function saveAttendanceRecord(gameDate, memberName, entryData) {
-      if (!records[gameDate]) records[gameDate] = {};
-      records[gameDate][memberName] = entryData;
-
-      if (isFirebaseMode) {
-        await db.collection('tribe_attendance').doc(gameDate).set({
-          [memberName]: entryData
-        }, { merge: true });
-      } else {
-        localStorage.setItem('tribe_records_v2', JSON.stringify(records));
-      }
-
-      const [y, m] = gameDate.split('-').map(Number);
-      if (y === viewYear && m === viewMonth) {
-        renderAttendanceViews();
-        if (activeMainTab === 'members') {
-          renderMembersAndStats();
-        }
-      }
+      await saveAttendanceWithSplitImage(gameDate, memberName, entryData);
     }
 
     function showResult(isSuccess, htmlMsg) {
@@ -1597,13 +1580,13 @@
       loadRecordsForMonth(viewYear, viewMonth);
     }
 
-    function viewProof(dateStr, member) {
+async function viewProof(dateStr, member) {
       const rec = records[dateStr]?.[member];
       if (!rec) return;
       const cnt = rec.investedCount ?? DAILY_MAX_INVESTMENT;
       const label = rec.status === 'completed' || cnt >= DAILY_MAX_INVESTMENT ? '완료' : `${cnt}회 투자`;
       document.getElementById('modalTitle').textContent = `[${dateStr}] ${member} (${label})`;
-      document.getElementById('modalImage').src = rec.imageBase64;
+      document.getElementById('modalImage').src = '';
       const lvInfo = rec.towerLevel ? ` · 탑 Lv.${rec.towerLevel}` : '';
       document.getElementById('modalMeta').textContent = `인증 시각(KST): ${rec.timestamp} · 투자 횟수: ${cnt}회${lvInfo}`;
 
@@ -1617,6 +1600,10 @@
       }
 
       document.getElementById('imageModal').classList.remove('hidden');
+      const imgSrc = await fetchAttendanceImage(dateStr, member, rec);
+      if (imgSrc) {
+        document.getElementById('modalImage').src = imgSrc;
+      }
     }
 
     function openExampleZoom(title, src) {
@@ -1733,7 +1720,57 @@
     function closeModal(id) {
       document.getElementById(id).classList.add('hidden');
     }
+async function saveAttendanceWithSplitImage(dateId, nickname, entryData) {
+      const cleanEntry = { ...entryData };
+      const imgData = cleanEntry.imageBase64 || '';
 
+      if (imgData && imgData.startsWith('data:image')) {
+        const imgDocId = `${dateId}__${encodeURIComponent(nickname)}`;
+        if (isFirebaseMode) {
+          await db.collection('tribe_attendance_images').doc(imgDocId).set({
+            dateId,
+            nickname,
+            imageBase64: imgData,
+            updatedAt: new Date().toISOString()
+          });
+        } else {
+          localStorage.setItem('tribe_img_' + imgDocId, imgData);
+        }
+        cleanEntry.hasImage = true;
+        cleanEntry.imageDocId = imgDocId;
+        delete cleanEntry.imageBase64;
+      }
+
+      if (!records[dateId]) records[dateId] = {};
+      records[dateId][nickname] = cleanEntry;
+
+      if (isFirebaseMode) {
+        await db.collection('tribe_attendance').doc(dateId).set(
+          { [nickname]: cleanEntry },
+          { merge: true }
+        );
+      } else {
+        localStorage.setItem('tribe_records_v2', JSON.stringify(records));
+      }
+
+      const [y, m] = dateId.split('-').map(Number);
+      if (y === viewYear && m === viewMonth) {
+        renderAttendanceViews();
+        if (activeMainTab === 'members') {
+          renderMembersAndStats();
+        }
+      }
+    }
+
+    async function fetchAttendanceImage(dateId, nickname, rec) {
+      if (rec && rec.imageBase64) return rec.imageBase64;
+      const imgDocId = (rec && rec.imageDocId) || `${dateId}__${encodeURIComponent(nickname)}`;
+      if (isFirebaseMode) {
+        const doc = await db.collection('tribe_attendance_images').doc(imgDocId).get();
+        return doc.exists ? (doc.data().imageBase64 || '') : '';
+      }
+      return localStorage.getItem('tribe_img_' + imgDocId) || '';
+    }
     initApp();
   </script>
 

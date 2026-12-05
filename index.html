@@ -434,6 +434,19 @@
         </div>
         <button onclick="downloadBundledHtml()" class="w-full min-h-[42px] bg-stone-900 hover:bg-stone-800 text-amber-200 font-bold rounded-xl text-xs transition">
           💾 예시 이미지가 내장된 index.html 다운로드
+<div class="border-t border-amber-900/15 pt-4 space-y-2.5">
+        <h4 class="text-xs sm:text-sm font-bold text-stone-900">🛠️ 투자 횟수 수동 수정</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          <input type="date" id="adminEditDate" class="bg-[#efe4cb] border border-amber-800/25 rounded-xl px-3 py-2 text-xs" />
+          <input type="text" id="adminEditNick" placeholder="인게임 닉네임" class="bg-[#efe4cb] border border-amber-800/25 rounded-xl px-3 py-2 text-xs" />
+          <input type="number" id="adminEditCount" min="0" max="100" placeholder="횟수 (0~100)" class="bg-[#efe4cb] border border-amber-800/25 rounded-xl px-3 py-2 text-xs" />
+        </div>
+        <button
+          onclick="adminUpdateInvestCount(document.getElementById('adminEditDate').value, document.getElementById('adminEditNick').value.trim(), document.getElementById('adminEditCount').value)"
+          class="w-full min-h-[40px] bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs transition">
+          투자 횟수 수정 저장
+        </button>
+      </div>
         </button>
       </div>
     </div>
@@ -1770,6 +1783,44 @@ async function saveAttendanceWithSplitImage(dateId, nickname, entryData) {
         return doc.exists ? (doc.data().imageBase64 || '') : '';
       }
       return localStorage.getItem('tribe_img_' + imgDocId) || '';
+    }
+async function adminUpdateInvestCount(dateStr, nickname, rawCount) {
+      const count = Number(rawCount);
+      if (!dateStr || !nickname || Number.isNaN(count) || count < 0 || count > DAILY_MAX_INVESTMENT) {
+        alert(`날짜, 인게임 닉네임, 0~${DAILY_MAX_INVESTMENT} 사이의 횟수를 정확히 입력해 주세요.`);
+        return;
+      }
+
+      const existing = records[dateStr]?.[nickname] || {
+        timestamp: getCurrentKSTString(),
+        warnings: []
+      };
+
+      const updatedEntry = {
+        ...existing,
+        investedCount: count,
+        remainingCount: Math.max(0, DAILY_MAX_INVESTMENT - count),
+        status: count >= DAILY_MAX_INVESTMENT ? 'completed' : 'partial',
+        updatedByAdminAt: getCurrentKSTString()
+      };
+
+      if (!records[dateStr]) records[dateStr] = {};
+      records[dateStr][nickname] = updatedEntry;
+
+      if (isFirebaseMode) {
+        await db.collection('tribe_attendance').doc(dateStr).set(
+          { [nickname]: updatedEntry },
+          { merge: true }
+        );
+      } else {
+        localStorage.setItem('tribe_records_v2', JSON.stringify(records));
+      }
+
+      renderAttendanceViews();
+      if (activeMainTab === 'members') {
+        renderMembersAndStats();
+      }
+      alert(`[${dateStr}] ${nickname}의 투자 횟수가 ${count}회로 수정되었습니다.`);
     }
     initApp();
   </script>
